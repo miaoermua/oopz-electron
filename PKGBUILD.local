@@ -2,7 +2,7 @@
 pkgname=oopz-electron
 pkgver=1.2.9
 pkgrel=2
-pkgdesc="Oopz Electron App (uses system electron; requires v34.5.8+)"
+pkgdesc="Oopz Electron App - Oopz is a free online voice platform. (Use system-wide electron; requires v34.5.8+)"
 arch=('x86_64')
 url="https://web.oopz.cn/"
 license=('MIT')
