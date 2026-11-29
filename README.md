@@ -26,13 +26,13 @@ Archlinux(Arch 系):
 > 待稳定后上传 AUR
 
 ```bash
-wget https://github.com/miaoermua/oopz-electron/releases/download/v1.2.9/oopz-electron-1.2.9.pkg.tar.zst
+wget https://github.com/miaoermua/oopz-electron/releases/download/v2.0.0/oopz-electron-2.0.0.pkg.tar.zst
 sudo pacman -U oopz*
 ```
 
 Debian/Ubuntu:
 
 ```bash
-wget https://github.com/miaoermua/oopz-electron/releases/download/v1.2.9/oopz-electron-1.2.9_amd64.deb
+wget https://github.com/miaoermua/oopz-electron/releases/download/v2.0.0/oopz-electron-2.0.0_amd64.deb
 sudo apt install oopz*
 ```

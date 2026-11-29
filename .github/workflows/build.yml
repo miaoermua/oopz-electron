@@ -1,171 +1,116 @@
-name: Build Packages
+name: Build
 
 on:
   push:
     tags:
       - 'v*'
+    branches:
+      - main
   pull_request:
-    branches: [ main ]
+    branches:
+      - main
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
-  build-arch:
+  build:
+    name: Build Linux packages
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v4
-    
-    - name: Setup Arch Linux
-      uses: maxim-lobanov/setup-chroot@v1
-      with:
-        distro: archlinux
-        arch: x86_64
-        packages: base-devel git
-    
-    - name: Build Arch Package
-      run: |
-        chroot /chroots/archlinux-x86_64 bash -c "
-          cd /github/workspace
-          makepkg -s --noconfirm
-        "
-    
-    - name: Upload Arch Package
-      uses: actions/upload-artifact@v4
-      with:
-        name: arch-package
-        path: "*.pkg.tar.zst"
+      - name: Checkout
+        uses: actions/checkout@v4
 
-  build-debian:
-    runs-on: ubuntu-latest
-    steps:
-    - uses: actions/checkout@v4
-    
-    - name: Setup Debian Build Environment
-      run: |
-        sudo apt update
-        sudo apt install -y build-essential devscripts debhelper
-    
-    - name: Build Debian Package
-      run: |
-        dpkg-buildpackage -uc -us
-    
-    - name: Upload Debian Package
-      uses: actions/upload-artifact@v4
-      with:
-        name: debian-package
-        path: "../*.deb"
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
 
-  build-ubuntu:
-    runs-on: ubuntu-latest
-    steps:
-    - uses: actions/checkout@v4
-    
-    - name: Setup Ubuntu Build Environment
-      run: |
-        sudo apt update
-        sudo apt install -y build-essential devscripts debhelper
-    
-    - name: Build Ubuntu Package
-      run: |
-        dpkg-buildpackage -uc -us
-    
-    - name: Upload Ubuntu Package
-      uses: actions/upload-artifact@v4
-      with:
-        name: ubuntu-package
-        path: "../*.deb"
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fakeroot libfuse2
 
-  build-fedora:
-    runs-on: ubuntu-latest
-    steps:
-    - uses: actions/checkout@v4
-    
-    - name: Setup Fedora Build Environment
-      uses: maxim-lobanov/setup-chroot@v1
-      with:
-        distro: fedora
-        arch: x86_64
-        packages: rpm-build rpmdevtools git
-    
-    - name: Build Fedora Package
-      run: |
-        chroot /chroots/fedora-x86_64 bash -c "
-          cd /github/workspace
-          rpmbuild -ba oopz-electron.spec
-        "
-    
-    - name: Upload Fedora Package
-      uses: actions/upload-artifact@v4
-      with:
-        name: fedora-package
-        path: "*.rpm"
+      - name: Install dependencies
+        run: npm ci
 
-  build-opensuse:
-    runs-on: ubuntu-latest
-    steps:
-    - uses: actions/checkout@v4
-    
-    - name: Setup openSUSE Build Environment
-      uses: maxim-lobanov/setup-chroot@v1
-      with:
-        distro: opensuse
-        arch: x86_64
-        packages: rpm-build rpmdevtools git
-    
-    - name: Build openSUSE Package
-      run: |
-        chroot /chroots/opensuse-x86_64 bash -c "
-          cd /github/workspace
-          rpmbuild -ba oopz-electron.spec
-        "
-    
-    - name: Upload openSUSE Package
-      uses: actions/upload-artifact@v4
-      with:
-        name: opensuse-package
-        path: "*.rpm"
+      - name: Build packages
+        run: npm run build
 
-  build-appimage:
-    runs-on: ubuntu-latest
+      - name: List artifacts
+        run: ls -lh dist/
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: packages
+          path: dist/*
+          if-no-files-found: error
+
+  build-macos:
+    name: Build macOS packages (${{ matrix.arch }})
+    runs-on: macos-latest
+    strategy:
+      matrix:
+        arch: [x64, arm64]
     steps:
-    - uses: actions/checkout@v4
-    
-    - name: Setup Node.js
-      uses: actions/setup-node@v4
-      with:
-        node-version: '18'
-        cache: 'npm'
-    
-    - name: Install Dependencies
-      run: npm ci
-    
-    - name: Build AppImage
-      run: |
-        npx electron-builder --linux AppImage
-    
-    - name: Upload AppImage
-      uses: actions/upload-artifact@v4
-      with:
-        name: appimage
-        path: "dist/*.AppImage"
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+        env:
+          npm_config_arch: ${{ matrix.arch }}
+
+      - name: Build macOS packages
+        run: npm run build
+        env:
+          BUILD_ARCH: ${{ matrix.arch }}
+
+      - name: List artifacts
+        run: ls -lh dist/
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-${{ matrix.arch }}
+          path: dist/*
+          if-no-files-found: error
 
   release:
-    needs: [build-arch, build-debian, build-ubuntu, build-fedora, build-opensuse, build-appimage]
+    name: Publish release
+    needs: [build, build-macos]
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
-    if: startsWith(github.ref, 'refs/tags/')
+    permissions:
+      contents: write
     steps:
-    - name: Download All Artifacts
-      uses: actions/download-artifact@v4
-    
-    - name: Create Release
-      uses: softprops/action-gh-release@v1
-      with:
-        files: |
-          arch-package/*.pkg.tar.zst
-          debian-package/*.deb
-          ubuntu-package/*.deb
-          fedora-package/*.rpm
-          opensuse-package/*.rpm
-          appimage/*.AppImage
-        generate_release_notes: true
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Download Linux artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: packages
+          path: dist
+
+      - name: Download macOS artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: macos-*
+          path: dist
+          merge-multiple: true
+
+      - name: List artifacts
+        run: ls -lh dist/
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true
