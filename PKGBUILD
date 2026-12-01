@@ -1,28 +1,27 @@
 # Maintainer: miaoermua <miaoermua@gmail.com>
 pkgname=oopz-electron
-pkgver=2.0.0
+pkgver=2.0.1
 pkgrel=1
-pkgdesc="Oopz Electron App - Oopz is a free online voice platform. (Use system-wide electron; requires v34.5.8+)"
+pkgdesc="Oopz Electron App - Oopz is a free online voice platform. (Uses system-wide Electron runtime from the Arch official repository)"
 arch=('x86_64')
 url="https://web.oopz.cn/"
 license=('MIT')
-depends=('electron34')
+depends=('electron44')
 optdepends=(
-    'electron35: Alternative Electron 35 runtime'
-    'electron36: Alternative Electron 36 runtime'
-    'electron37: Alternative Electron 37 runtime'
+    'electron: Fallback generic Electron runtime (official meta package)'
 )
 makedepends=('git')
 provides=($pkgname)
 options=(!emptydirs)
 
 source=(
-    "oopz-electron-$pkgver.tar.gz"
     "main.js"
     "package.json"
     "icon.png"
 )
-sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP')
+sha256sums=('56a33071bd57f862b9234d651a3e3abf8322dab56ebc88bc27046d9d78b1cb64'
+            'd54bb91e855d481db40be34331145c83bcfe0ef213d69e4fa36a76744bfd5434'
+            '48572b528586694fb1545607f2be501f26bcf17c599dfbc842b3346f2b6fefac')
 
 package() {
     _datadir="/usr/lib/$pkgname"
@@ -44,20 +43,21 @@ package() {
 APP_DIR="/usr/lib/oopz-electron"
 cd "$APP_DIR" || exit 1
 
+# Runtime resolution order:
+# 1. $ELECTRON_PATH  - explicit user override (absolute path to an electron binary)
+# 2. electron44      - target runtime (Arch official repository, declared in depends)
+# 3. electron        - generic fallback (Arch official meta package, tracks latest stable)
 if [ -n "$ELECTRON_PATH" ] && [ -x "$ELECTRON_PATH" ]; then
   ELECTRON_BIN="$ELECTRON_PATH"
-elif command -v electron37 >/dev/null 2>&1; then
-  ELECTRON_BIN="$(command -v electron37)"
-elif command -v electron36 >/dev/null 2>&1; then
-  ELECTRON_BIN="$(command -v electron36)"
-elif command -v electron35 >/dev/null 2>&1; then
-  ELECTRON_BIN="$(command -v electron35)"
-elif command -v electron34 >/dev/null 2>&1; then
-  ELECTRON_BIN="$(command -v electron34)"
+elif command -v electron44 >/dev/null 2>&1; then
+  ELECTRON_BIN="$(command -v electron44)"
 elif command -v electron >/dev/null 2>&1; then
   ELECTRON_BIN="$(command -v electron)"
 else
-  echo "Electron runtime not found. Please install 'electron34' or higher." >&2
+  echo "Error: Electron runtime not found." >&2
+  echo "Install the target runtime from the Arch official repository:" >&2
+  echo "  sudo pacman -S electron44" >&2
+  echo "Or set ELECTRON_PATH to an Electron binary and retry." >&2
   exit 127
 fi
 
