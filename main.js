@@ -19,6 +19,7 @@ function createWindow() {
   win.loadURL('https://web.oopz.cn/')
 }
 
+app.setDesktopName('oopz-electron.desktop')
 
 app.whenReady().then(() => {
   createWindow()
