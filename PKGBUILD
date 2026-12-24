@@ -19,7 +19,7 @@ source=(
     "package.json"
     "icon.png"
 )
-sha256sums=('56a33071bd57f862b9234d651a3e3abf8322dab56ebc88bc27046d9d78b1cb64'
+sha256sums=('afc6af497b5dd7e0928445ea1e3c85f2229391177cc952510ab5eef7420e47e9'
             'd54bb91e855d481db40be34331145c83bcfe0ef213d69e4fa36a76744bfd5434'
             '48572b528586694fb1545607f2be501f26bcf17c599dfbc842b3346f2b6fefac')
 
